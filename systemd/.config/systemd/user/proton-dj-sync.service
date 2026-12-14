@@ -1,0 +1,13 @@
+[Unit]
+Description=Idempotent Proton Drive DJ Library and Playlist Sync
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/proton-dj-sync.sh
+Environment=TERM=dumb
+Environment=DBUS_SESSION_BUS_ADDRESS=unix:path=%t/bus
+PassEnvironment=XDG_RUNTIME_DIR DBUS_SESSION_BUS_ADDRESS
+StandardOutput=journal
+StandardError=journal

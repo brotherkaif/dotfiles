@@ -28,16 +28,17 @@ Package-per-tool. The repo root is the stow directory; each package mirrors a
 | `waybar`         | `.config/waybar/`           | linux-desktop  | not yet configured |
 | `walker`         | `.config/walker/`           | linux-desktop  | not yet configured |
 | `uwsm`           | `.config/uwsm/`             | linux-desktop  | not yet configured |
-| `omarchy-local`  | `.local/bin/`               | linux-desktop  | personal scripts |
+| `omarchy-local`  | `.local/bin/`               | linux-desktop  | personal Linux-only scripts (`proton-dj-sync.sh`) |
 | `omarchy`        | `.config/omarchy/branding/` | linux-desktop  | screensaver/about branding |
 | `cliamp`         | `.config/cliamp/playlists/` | linux-desktop  | local music playlists (LIBRARY / DJ) |
+| `systemd`        | `.config/systemd/user/`     | linux-desktop  | user units (`proton-dj-sync.{service,timer}`) |
 | `macos`          | `$HOME` (darwin-specific)   | macos          | not yet configured |
 | `brew`           | `.config/brew/Brewfile`     | macos          | Homebrew bundle (macOS packages) |
 
 ## Per-OS stow sets
 
 - **universal** (all OSes): `bin nvim tmux git starship alacritty opencode`
-- **linux-desktop** (Omarchy, or Linux with Hyprland): `hypr waybar walker uwsm omarchy-local omarchy cliamp`
+- **linux-desktop** (Omarchy, or Linux with Hyprland): `hypr waybar walker uwsm omarchy-local omarchy cliamp systemd`
 - **macos**: `macos brew`
 
 Detection: Darwin → macos; `grep -qi omarchy /etc/os-release` or Linux with
@@ -149,6 +150,14 @@ git -C ~/dotfiles push
   on the symlink; it survives `omarchy update` because it lives in `~/.config/`,
   not `/usr/share/omarchy/`. The scratch `hypervisor*.txt` files are tracked too,
   matching the machine's current state.
+- **`systemd` & Proton DJ sync**: `dj-playlists.py` (`bin`), `proton-dj-sync.sh`
+  (`omarchy-local`), and `proton-dj-sync.{service,timer}` (`systemd`) work
+  together to mirror Proton Drive `LIBRARY` → `~/Music/LIBRARY` and sync
+  `PLAYLISTS` every 6 hours. `bootstrap.sh` stows `systemd` with `--no-folding`,
+  creates `~/Music/{LIBRARY,PLAYLISTS}` and `~/.local/state/proton-dj`, and runs
+  `systemctl --user daemon-reload && systemctl --user enable --now proton-dj-sync.timer`.
+  On a fresh Omarchy install, install `proton-drive` and run
+  `proton-drive auth login` before/after running `./bootstrap.sh --prefer-repo`.
 
 ## History
 

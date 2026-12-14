@@ -14,7 +14,7 @@
 #
 # Stows this repo onto $HOME. OS detection decides which packages are stowed:
 #   universal set (all OSes): nvim tmux git starship alacritty
-#   linux-desktop set (Omarchy, or Linux with Hyprland): hypr waybar walker uwsm omarchy-local omarchy cliamp
+#   linux-desktop set (Omarchy, or Linux with Hyprland): hypr waybar walker uwsm omarchy-local omarchy cliamp systemd
 #   macos set (Darwin): macos brew
 #
 # Package installation is MANUAL and per-OS. If stow is missing this script
@@ -69,8 +69,20 @@ fi
 
 # --- package sets ---
 universal=(bin nvim tmux git starship alacritty opencode)
-linux_desktop=(hypr waybar walker uwsm omarchy-local omarchy cliamp)
+linux_desktop=(hypr waybar walker uwsm omarchy-local omarchy cliamp systemd)
 macos=(macos brew)
+
+stow_pkg() {
+  local action="$1"
+  local pkg="$2"
+  local extra_flags=()
+  [ "$pkg" = "systemd" ] && extra_flags+=(--no-folding)
+  case "$action" in
+    dry-run) stow -n "${extra_flags[@]}" -d "$DOTFILES_DIR" -t "$TARGET" "$pkg" ;;
+    adopt)   stow "${extra_flags[@]}" -d "$DOTFILES_DIR" -t "$TARGET" --adopt "$pkg" ;;
+    stow)    stow "${extra_flags[@]}" -d "$DOTFILES_DIR" -t "$TARGET" "$pkg" ;;
+  esac
+}
 
 packages=("${universal[@]}")
 case "$os" in
@@ -83,6 +95,11 @@ echo "Stow directory: $DOTFILES_DIR"
 echo "Target: $TARGET"
 echo "Packages: ${packages[*]}"
 echo
+
+if [ "$os" = "linux-desktop" ]; then
+  # Keep ~/.config/systemd/user as a real directory so machine-local *.target.wants/ stay untracked.
+  mkdir -p "$TARGET/.config/systemd/user"
+fi
 
 # --- detect + clean stale Neovim plugin-manager state ---------------------------------
 # MiniMax uses the built-in `vim.pack`. Leftovers from a *different* plugin manager
@@ -139,7 +156,7 @@ fi
 # --- dry run first ---
 failing=()
 for pkg in "${packages[@]}"; do
-  if ! stow -n -d "$DOTFILES_DIR" -t "$TARGET" "$pkg" 2>/tmp/stow-dryrun.log; then
+  if ! stow_pkg dry-run "$pkg" 2>/tmp/stow-dryrun.log; then
     failing+=("$pkg")
     echo "[conflict] $pkg:"
     sed 's/^/    /' /tmp/stow-dryrun.log
@@ -165,7 +182,7 @@ if [ "${#failing[@]}" -gt 0 ]; then
           mv "$target" "$BACKUP_DIR/$rel"
         fi
       done < <(cd "$DOTFILES_DIR/$pkg" && find . \( -type f -o -type l \) | sed 's|^\./||')
-      stow -d "$DOTFILES_DIR" -t "$TARGET" "$pkg"
+      stow_pkg stow "$pkg"
       echo "  -> stowed $pkg (repo version)"
     done
     echo "  Backups saved in: $BACKUP_DIR"
@@ -185,7 +202,7 @@ if [ "${#failing[@]}" -gt 0 ]; then
 
       if [ "$adopt" -eq 1 ]; then
         echo "  --adopt $pkg (existing files moved into $DOTFILES_DIR/$pkg/ ...)"
-        stow -d "$DOTFILES_DIR" -t "$TARGET" --adopt "$pkg"
+        stow_pkg adopt "$pkg"
         echo "  -> adopted. REVIEW and COMMIT the files now in $DOTFILES_DIR/$pkg/ before they drift."
       else
         echo "  skipping $pkg (not stowed)"
@@ -197,10 +214,28 @@ fi
 # --- stow all non-conflicting packages ---
 for pkg in "${packages[@]}"; do
   if [ "${#failing[@]}" -eq 0 ] || [[ " ${failing[*]} " != *" $pkg "* ]]; then
-    stow -d "$DOTFILES_DIR" -t "$TARGET" "$pkg"
+    stow_pkg stow "$pkg"
     echo "stowed $pkg"
   fi
 done
+
+# --- repeatable systemd user timer setup (Omarchy / linux-desktop) ---
+if [ "$os" = "linux-desktop" ] && [ -e "$TARGET/.config/systemd/user/proton-dj-sync.timer" ]; then
+  mkdir -p "$TARGET/Music/LIBRARY" "$TARGET/Music/PLAYLISTS" "$TARGET/.local/state/proton-dj"
+  if command -v systemctl >/dev/null 2>&1 && systemctl --user show-environment >/dev/null 2>&1; then
+    systemctl --user daemon-reload
+    if command -v proton-drive >/dev/null 2>&1; then
+      systemctl --user enable --now proton-dj-sync.timer
+      echo "systemd --user: enabled and started proton-dj-sync.timer"
+      echo "Note: on a fresh machine, ensure 'proton-drive auth login' has been completed."
+    else
+      systemctl --user enable proton-dj-sync.timer
+      echo "systemd --user: enabled proton-dj-sync.timer (install proton-drive and run 'proton-drive auth login', then 'systemctl --user start proton-dj-sync.timer')."
+    fi
+  else
+    echo "Note: systemd --user bus unavailable; enable timer later with: systemctl --user daemon-reload && systemctl --user enable --now proton-dj-sync.timer"
+  fi
+fi
 
 echo
 echo "Done. Verify with:  stow -n -d \"$DOTFILES_DIR\" -t \"$TARGET\" ${packages[*]}"

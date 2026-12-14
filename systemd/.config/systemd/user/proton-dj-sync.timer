@@ -1,0 +1,11 @@
+[Unit]
+Description=Run Proton Drive DJ sync every 6 hours
+
+[Timer]
+OnBootSec=5m
+OnUnitActiveSec=6h
+Persistent=true
+Unit=proton-dj-sync.service
+
+[Install]
+WantedBy=timers.target
