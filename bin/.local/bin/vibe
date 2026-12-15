@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# Print a "vibe" (ASCII art) to the terminal.
+#
+# Usage:
+#   vibe <name>    # e.g. `vibe hypervisor` prints vibes/hypervisor.txt
+#   vibe           # lists the available vibes
+#
+# The art lives in the `vibes/` directory next to this script (stowed to
+# ~/.local/bin/vibes/).
+
+set -euo pipefail
+
+VIBES_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/vibes"
+
+if [[ $# -eq 0 ]]; then
+  echo "Usage: vibe <name>" >&2
+  echo "Available vibes:" >&2
+  for f in "$VIBES_DIR"/*.txt; do
+    basename "$f" .txt
+  done | sed 's/^/  /' >&2
+  exit 1
+fi
+
+name="${1%.txt}"
+file="$VIBES_DIR/$name.txt"
+
+if [[ "$name" == */* || ! -f "$file" ]]; then
+  echo "vibe: unknown vibe '$1'. Run 'vibe' with no arguments to list them." >&2
+  exit 1
+fi
+
+cat "$file"

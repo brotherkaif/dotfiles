@@ -5,7 +5,7 @@
 # Core tools (required by the dotfiles)
 brew "stow"
 brew "git"          # macOS ships an ancient system git; Homebrew's takes precedence in PATH
-brew "neovim"       # MiniMax config (needs 0.10+)
+brew "neovim"       # MiniMax config (needs 0.12+, uses built-in vim.pack)
 brew "tmux"
 brew "starship"
 cask "font-jetbrains-mono-nerd-font"

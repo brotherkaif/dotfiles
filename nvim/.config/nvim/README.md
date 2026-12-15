@@ -20,6 +20,8 @@ config is yours to edit. Upstream reference configs live at
   - `42_remote_clipboard.lua` - OSC52 clipboard for tmux/SSH/herdr sessions
   - `45_omarchy.lua` - Omarchy theme install/apply/hot-reload
   - `50_transparency.lua` - transparent highlight groups (Omarchy)
+- `nvim-pack-lock.json` - `vim.pack` lockfile (plugin revisions)
+- `stylua.toml` - Lua formatter settings
 - `snippets/` - user snippets (`global.json` demo)
 - `after/` - files overriding plugin behavior (ftplugin, LSP, snippets)
 

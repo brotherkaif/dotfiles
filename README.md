@@ -17,20 +17,19 @@ Package-per-tool. The repo root is the stow directory; each package mirrors a
 
 | Package          | Maps onto                   | Set            | Notes |
 |------------------|-----------------------------|----------------|-------|
-| `bin`            | `.local/bin/`               | universal      | cross-platform personal scripts |
+| `bin`            | `.local/bin/`               | universal      | cross-platform personal scripts (see `bin/README.md`) |
 | `nvim`           | `.config/nvim/`             | universal      | MiniMax (mini.nvim) |
-| `tmux`           | `.config/tmux/tmux.conf`    | universal      | cross-OS clipboard |
-| `git`            | `.config/git/config`, `.gitconfig`, `.gitignore_global` | universal | |
-| `starship`       | `.config/starship.toml`     | universal      | |
+| `tmux`           | `.config/tmux/tmux.conf`    | universal      | prefix `C-Space` (and `C-b`), cross-OS clipboard |
+| `git`            | `.config/git/config`, `.gitconfig`, `.gitignore_global` | universal | real config is the XDG file; `~/.gitconfig` is an include shim |
+| `starship`       | `.config/starship.toml`     | universal      | minimal prompt |
 | `alacritty`      | `.config/alacritty/`        | universal      | see Omarchy notes |
-| `opencode`       | `.config/opencode/`         | universal      | opencode config, plugins, skills |
-| `hypr`           | `.config/hypr/`             | linux-desktop  | Omarchy only |
-| `waybar`         | `.config/waybar/`           | linux-desktop  | not yet configured |
-| `walker`         | `.config/walker/`           | linux-desktop  | not yet configured |
-| `uwsm`           | `.config/uwsm/`             | linux-desktop  | not yet configured |
+| `opencode`       | `.config/opencode/`         | universal      | opencode config, TUI config (`tui.json`), herdr integration plugins, skills |
+| `hypr`           | `.config/hypr/`             | linux-desktop  | Omarchy only; Lua config layered over Omarchy defaults |
+| `waybar`         | `.config/waybar/`           | linux-desktop  | placeholder, not yet configured (README only) |
+| `walker`         | `.config/walker/`           | linux-desktop  | placeholder, not yet configured (README only) |
+| `uwsm`           | `.config/uwsm/`             | linux-desktop  | placeholder, not yet configured (README only) |
 | `omarchy-local`  | `.local/bin/`               | linux-desktop  | personal Linux-only scripts (`proton-dj-sync.sh`) |
 | `omarchy`        | `.config/omarchy/branding/` | linux-desktop  | screensaver/about branding |
-| `cliamp`         | `.config/cliamp/playlists/` | linux-desktop  | local music playlists (LIBRARY / DJ) |
 | `herdr`          | `.config/herdr/config.toml` | linux-desktop  | Omarchy herdr config (tmux-style keys); macOS has its own copy, see Omarchy-specific notes |
 | `systemd`        | `.config/systemd/user/`     | linux-desktop  | user units (`proton-dj-sync.{service,timer}`) |
 | `macos`          | `$HOME` (darwin-specific)   | macos          | shell env + `.config/herdr/config.toml` (macOS-adapted herdr keys) |
@@ -39,11 +38,16 @@ Package-per-tool. The repo root is the stow directory; each package mirrors a
 ## Per-OS stow sets
 
 - **universal** (all OSes): `bin nvim tmux git starship alacritty opencode`
-- **linux-desktop** (Omarchy, or Linux with Hyprland): `hypr waybar walker uwsm omarchy-local omarchy cliamp systemd`
+- **linux-desktop** (Omarchy, or Linux with Hyprland): `hypr waybar walker uwsm omarchy-local omarchy herdr systemd`
 - **macos**: `macos brew`
 
 Detection: Darwin → macos; `grep -qi omarchy /etc/os-release` or Linux with
-`Hyprland` on PATH → linux-desktop.
+`Hyprland` on PATH → linux-desktop. Any other Linux gets only the universal set.
+(`install.sh` separately recognises Omarchy and plain Arch, and only uses it to
+install `git` + `stow`.)
+
+Packages stowed with `--no-folding` (so runtime/machine-local files in the
+target directory never end up in the repo): `systemd`, `herdr`, `macos`.
 
 ## Quick start (new machine)
 
@@ -91,13 +95,21 @@ The script:
      machine only has stock defaults — adopting those would clobber repo edits
      (e.g. tmux clipboard / git `excludesfile`). `install.sh` hands off with
      this flag.
-4. Is idempotent — safe to re-run.
+4. Offers to back up and remove stale Neovim plugin-manager state (LazyVim's
+   `lazy/`, Mason's `mason/`, a stray `site/pack/deps`) left in
+   `~/.local/share/nvim/` that would break the MiniMax config. It always asks
+   first and moves the dirs to `~/.dotfiles-nvim-backup-<timestamp>/`.
+5. On linux-desktop, if the `proton-dj-sync` timer was stowed, creates the
+   Music/state directories and enables the timer (see "systemd & Proton DJ
+   sync" below).
+6. Is idempotent — safe to re-run.
 
 ## Required manual packages (per OS)
 
 Nothing is installed automatically. Install these yourself:
 
-- **All OSes**: `stow`, `neovim`, `tmux`, `git`, `starship`, `alacritty`, a
+- **All OSes**: `stow`, `neovim` (0.12+, MiniMax uses the built-in
+  `vim.pack`), `tmux`, `git`, `starship`, `alacritty`, `herdr`, `opencode`, a
   Nerd Font (configs reference `JetBrainsMono Nerd Font`; install it on macOS
   via `brew install --cask font-jetbrains-mono-nerd-font`).
 - **Omarchy/Arch**: stow via `pacman -S stow`. Everything else (hypr, waybar,
@@ -107,7 +119,11 @@ Nothing is installed automatically. Install these yourself:
 - **macOS**: stow via `brew install stow`. tmux clipboard uses `pbcopy`/
   `pbpaste` automatically (no extra install). Install the rest of the macOS
   set with `brew bundle --file=~/.config/brew/Brewfile` (stowed from this
-  repo's `brew` package).
+  repo's `brew` package). The Brewfile covers stow, git, neovim, tmux,
+  starship, the Nerd Font, ripgrep, fd, lazygit, fzf, herdr and opencode. It
+  does **not** install `alacritty`; add it yourself if you want it on macOS.
+- **Music tooling (Omarchy only, optional)**: `proton-drive` (sync scripts),
+  `kid3-cli` (`music-library-prep`).
 
 ## Daily workflow
 
@@ -116,7 +132,8 @@ the repo file directly:
 
 ```sh
 # edit ~/.config/nvim/...  (it IS dotfiles/nvim/.config/nvim/...)
-git -C ~/dotfiles add -A
+git -C ~/dotfiles status       # review what changed
+git -C ~/dotfiles add <files>
 git -C ~/dotfiles commit -m "nvim: ..."
 git -C ~/dotfiles push
 # on another machine:  git -C ~/dotfiles pull
@@ -129,6 +146,8 @@ git -C ~/dotfiles push
   `.netrc`, browser profiles, `.env`, tokens. See `.gitignore` and
   `git/.gitignore_global`.
 - Caches, plugin-manager state, `node_modules`, `~/.local/state`, `~/.cache`.
+- Local-only tool state such as `.crush/` (self-ignored) and `*.db` / `*.log`
+  files (see `.gitignore`).
 
 ## Omarchy-specific notes
 
@@ -154,6 +173,18 @@ git -C ~/dotfiles push
   for resize mode). Keep the `prefix+` bindings in sync between the two files.
   Both packages are stowed with `--no-folding` so herdr's sockets/logs in
   `~/.config/herdr/` never end up in the repo. Validate with `herdr config check`.
+- **`opencode`** `plugins/herdr-agent-state.js` and `herdr-tui-session.js`
+  are generated by herdr's opencode integration ("managed by herdr"; a
+  reinstall overwrites them) — put custom plugins beside them rather than
+  editing them. `tui.json` (Omarchy's native TUI config) sets the `system` theme, so it
+  follows Omarchy theme switches, and loads the herdr TUI plugin. Keep a single
+  `tui.json`: if herdr's integration reinstall creates a `tui.jsonc`, merge its
+  `plugin` entry into `tui.json` and delete the `.jsonc`.
+  `skills/` holds user skills (currently `rename-payslips`).
+- **`hypr`** is a Lua config (`hyprland.lua` loads Omarchy's defaults, then
+  `monitors`, `input`, `bindings`, `looknfeel`, `autostart`). Omarchy
+  writes `*.lua.bak.<timestamp>` backups next to edited files; `.gitignore`
+  excludes them (`*.bak` and `*.bak.*`).
 - **`tmux`** `?` keybinding opens `omarchy-menu-tmux-keybindings`, which only
   exists on Omarchy. Clipboard itself is cross-OS (see "Required packages").
 - **`omarchy`** tracks the user-owned `~/.config/omarchy/branding/` (screensaver

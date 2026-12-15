@@ -5,6 +5,7 @@
 .idea/
 .vscode/
 *.bak
+*.bak.*
 
 # OS junk
 .DS_Store

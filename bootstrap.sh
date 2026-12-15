@@ -13,8 +13,8 @@
 # `:lua vim.pack.update()`). Nothing is wiped without your confirmation.
 #
 # Stows this repo onto $HOME. OS detection decides which packages are stowed:
-#   universal set (all OSes): nvim tmux git starship alacritty
-#   linux-desktop set (Omarchy, or Linux with Hyprland): hypr waybar walker uwsm omarchy-local omarchy cliamp herdr systemd
+#   universal set (all OSes): bin nvim tmux git starship alacritty opencode
+#   linux-desktop set (Omarchy, or Linux with Hyprland): hypr waybar walker uwsm omarchy-local omarchy herdr systemd
 #   macos set (Darwin): macos brew
 #
 # herdr is OS-adapted: the `herdr` package (Omarchy keybindings, alt/ctrl+alt chords) is
@@ -72,7 +72,7 @@ fi
 
 # --- package sets ---
 universal=(bin nvim tmux git starship alacritty opencode)
-linux_desktop=(hypr waybar walker uwsm omarchy-local omarchy cliamp herdr systemd)
+linux_desktop=(hypr waybar walker uwsm omarchy-local omarchy herdr systemd)
 macos=(macos brew)
 
 stow_pkg() {
