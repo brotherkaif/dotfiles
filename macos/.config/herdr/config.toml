@@ -1,0 +1,113 @@
+# macOS adaptation of the Omarchy herdr config (herdr/.config/herdr/config.toml).
+# Same tmux-style mapping: tmux session -> workspace, window -> tab, pane -> pane.
+#
+# Why this is a separate file: macOS Terminal.app does not implement the kitty
+# keyboard protocol, and herdr only decodes modifier chords (alt+..., ctrl+alt+...)
+# through it. So every *direct* (non-prefix) shortcut from the Omarchy config
+# is dead here. Rules for this file:
+#   - every prefix+<key> binding is IDENTICAL to Omarchy
+#   - the direct alt / ctrl+alt secondary aliases are dropped
+#   - actions that were direct-only on Omarchy get a prefix+ equivalent
+# Keep prefix+<key> bindings in sync with the Omarchy file.
+
+# Written by herdr's first-run flow; keep it so onboarding doesn't reappear.
+onboarding = false
+
+[theme]
+# tmux ran on the terminal's own palette (bg=default, fg=default, ANSI blue accents)
+name = "terminal"
+auto_switch = false
+
+[theme.custom]
+# Tab bar sits on the terminal's own background (tmux bg=default); black text on
+# the accent for the active tab (tmux status-left "#[fg=black,bg=blue]").
+panel_bg = "reset"
+surface_dim = "black"
+
+[terminal]
+# Matches -c "#{pane_current_path}" on every split, window, and session
+new_cwd = "follow"
+
+[keys]
+# ctrl+space as on Omarchy (macOS's "previous input source" shortcut on
+# ctrl+space is disabled on this machine; re-enable it and it will eat the key).
+# ctrl+b is a fallback, like tmux's prefix2, in case ctrl+space is swallowed.
+prefix = ["ctrl+space", "ctrl+b"]
+
+# Config and help
+reload_config = "prefix+q"
+help = "prefix+?"
+detach = "prefix+d"
+
+# Copy mode
+copy_mode = "prefix+["
+
+# Panes (Omarchy also has alt+enter / alt+shift+enter / alt+esc: dropped)
+split_horizontal = "prefix+h"
+split_vertical = "prefix+v"
+close_pane = "prefix+x"
+zoom = "prefix+z"
+last_pane = "prefix+;"
+
+# Omarchy: ctrl+alt+arrows (direct). Here: prefix+arrows, like tmux's default.
+focus_pane_left = "prefix+left"
+focus_pane_down = "prefix+down"
+focus_pane_up = "prefix+up"
+focus_pane_right = "prefix+right"
+
+# Omarchy's prefix+ctrl+arrows kept; ctrl+arrows are often grabbed by macOS
+# Mission Control, so prefix+ctrl+r is a reliable way into resize mode.
+# Omarchy's direct ctrl+alt+shift+arrows resize shortcuts have no equivalent.
+resize_mode = ["prefix+ctrl+left", "prefix+ctrl+down", "prefix+ctrl+up", "prefix+ctrl+right", "prefix+ctrl+r"]
+
+# No tmux equivalent; herdr's default prefix+shift+p is taken by previous workspace
+rename_pane = "prefix+shift+o"
+
+# Windows -> tabs (Omarchy also has ctrl+alt+enter / alt+1..9 / alt+left/right: dropped)
+new_tab = "prefix+c"
+rename_tab = "prefix+r"
+close_tab = "prefix+k"
+switch_tab = "prefix+1..9"
+previous_tab = "prefix+p"
+next_tab = "prefix+n"
+
+# Omarchy: alt+shift+left/right (direct). Here: prefix+shift+h / prefix+shift+l.
+move_tab_previous = "prefix+shift+h"
+move_tab_next = "prefix+shift+l"
+
+# Sessions -> workspaces (Omarchy also has alt+up / alt+down: dropped)
+new_workspace = "prefix+shift+c"
+rename_workspace = "prefix+shift+r"
+close_workspace = "prefix+shift+k"
+previous_workspace = "prefix+shift+p"
+next_workspace = "prefix+shift+n"
+
+[ui]
+accent = "blue"
+
+# tmux drew single-line dividers between adjacent panes and no outer frame
+pane_gaps = false
+pane_outer_borders = false
+
+# tmux had no scrollbar column beside its panes
+pane_scrollbars = false
+
+# kill-window and kill-session never asked
+confirm_close = false
+
+# automatic-rename gave windows a name without prompting
+prompt_new_tab_name = false
+
+# set -g mouse on
+mouse_capture = true
+
+# status-right had the zoom flag followed by #h
+tab_bar_right = [{ type = "zoom" }, { type = "hostname" }]
+
+# set -g set-titles-string '#h:#W' equivalent
+window_title = "{hostname}: {workspace}"
+
+[update]
+# Homebrew installs and updates herdr (`brew upgrade herdr`); herdr's own
+# `herdr update` can't replace the brew-managed binary.
+version_check = false

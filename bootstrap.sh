@@ -14,8 +14,11 @@
 #
 # Stows this repo onto $HOME. OS detection decides which packages are stowed:
 #   universal set (all OSes): nvim tmux git starship alacritty
-#   linux-desktop set (Omarchy, or Linux with Hyprland): hypr waybar walker uwsm omarchy-local omarchy cliamp systemd
+#   linux-desktop set (Omarchy, or Linux with Hyprland): hypr waybar walker uwsm omarchy-local omarchy cliamp herdr systemd
 #   macos set (Darwin): macos brew
+#
+# herdr is OS-adapted: the `herdr` package (Omarchy keybindings, alt/ctrl+alt chords) is
+# linux-desktop only; macOS gets its Terminal.app-compatible copy via macos/.config/herdr/.
 #
 # Package installation is MANUAL and per-OS. If stow is missing this script
 # prints the one-line install command for your OS and exits without installing.
@@ -69,7 +72,7 @@ fi
 
 # --- package sets ---
 universal=(bin nvim tmux git starship alacritty opencode)
-linux_desktop=(hypr waybar walker uwsm omarchy-local omarchy cliamp systemd)
+linux_desktop=(hypr waybar walker uwsm omarchy-local omarchy cliamp herdr systemd)
 macos=(macos brew)
 
 stow_pkg() {
@@ -77,6 +80,8 @@ stow_pkg() {
   local pkg="$2"
   local extra_flags=()
   [ "$pkg" = "systemd" ] && extra_flags+=(--no-folding)
+  # herdr keeps sockets/logs/session state in ~/.config/herdr; never fold that dir into the repo.
+  { [ "$pkg" = "herdr" ] || [ "$pkg" = "macos" ]; } && extra_flags+=(--no-folding)
   case "$action" in
     dry-run) stow -n "${extra_flags[@]}" -d "$DOTFILES_DIR" -t "$TARGET" "$pkg" ;;
     adopt)   stow "${extra_flags[@]}" -d "$DOTFILES_DIR" -t "$TARGET" --adopt "$pkg" ;;

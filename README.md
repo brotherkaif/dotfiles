@@ -31,8 +31,9 @@ Package-per-tool. The repo root is the stow directory; each package mirrors a
 | `omarchy-local`  | `.local/bin/`               | linux-desktop  | personal Linux-only scripts (`proton-dj-sync.sh`) |
 | `omarchy`        | `.config/omarchy/branding/` | linux-desktop  | screensaver/about branding |
 | `cliamp`         | `.config/cliamp/playlists/` | linux-desktop  | local music playlists (LIBRARY / DJ) |
+| `herdr`          | `.config/herdr/config.toml` | linux-desktop  | Omarchy herdr config (tmux-style keys); macOS has its own copy, see Omarchy-specific notes |
 | `systemd`        | `.config/systemd/user/`     | linux-desktop  | user units (`proton-dj-sync.{service,timer}`) |
-| `macos`          | `$HOME` (darwin-specific)   | macos          | not yet configured |
+| `macos`          | `$HOME` (darwin-specific)   | macos          | shell env + `.config/herdr/config.toml` (macOS-adapted herdr keys) |
 | `brew`           | `.config/brew/Brewfile`     | macos          | Homebrew bundle (macOS packages) |
 
 ## Per-OS stow sets
@@ -143,6 +144,16 @@ git -C ~/dotfiles push
   and MiniMax uses Neovim's default colorscheme.
   `plugin/42_remote_clipboard.lua` reads `/proc` for remote-session detection;
   the reads are `pcall`-wrapped so it degrades gracefully on macOS.
+- **`herdr`** mirrors the tmux config (session → workspace, window → tab,
+  pane → pane). Omarchy's `herdr/.config/herdr/config.toml` also binds direct
+  `alt+…` / `ctrl+alt+…` chords, which herdr only decodes via the kitty keyboard
+  protocol. macOS Terminal.app doesn't speak it, so macOS uses
+  `macos/.config/herdr/config.toml`: every `prefix+<key>` binding is identical,
+  the direct chords are dropped, and direct-only actions (pane focus, move tab)
+  get prefix equivalents (`prefix+arrows`, `prefix+shift+h/l`, `prefix+ctrl+r`
+  for resize mode). Keep the `prefix+` bindings in sync between the two files.
+  Both packages are stowed with `--no-folding` so herdr's sockets/logs in
+  `~/.config/herdr/` never end up in the repo. Validate with `herdr config check`.
 - **`tmux`** `?` keybinding opens `omarchy-menu-tmux-keybindings`, which only
   exists on Omarchy. Clipboard itself is cross-OS (see "Required packages").
 - **`omarchy`** tracks the user-owned `~/.config/omarchy/branding/` (screensaver
